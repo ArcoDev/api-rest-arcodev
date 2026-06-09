@@ -1,0 +1,180 @@
+openapi: 3.0.3
+info:
+  title: API REST
+  description: |
+    Documentación interactiva de la API.
+    Esta API permite autenticar usuarios, validar sesiones y consultar recursos protegidos.
+    La autenticación se maneja mediante una cookie segura llamada `authToken`.
+    Después de iniciar sesión correctamente, la cookie se guarda automáticamente en el navegador o cliente HTTP.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3005/api
+    description: Servidor local de desarrollo
+tags:
+  - name: General
+    description: Endpoints generales de la API
+  - name: Autenticación
+    description: Inicio de sesión y validación de sesión
+  - name: Menú
+    description: Consulta de opciones disponibles para el usuario autenticado
+paths:
+  /health:
+    get:
+      tags:
+        - General
+      summary: Verificar estado de la API
+      description: |
+        Permite comprobar si la API está funcionando correctamente.
+      responses:
+        "200":
+          description: API funcionando correctamente
+          content:
+            application/json:
+              example:
+                success: true
+                message: API is running
+  /auth/login:
+    post:
+      tags:
+        - Autenticación
+      summary: Iniciar sesión
+      description: |
+        Valida las credenciales del usuario.
+        Si el usuario y la contraseña son correctos, la API genera una sesión y devuelve una cookie HTTPOnly llamada `authToken`.
+        Esta cookie se usará automáticamente en las siguientes peticiones protegidas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - usuario
+                - password
+              properties:
+                usuario:
+                  type: string
+                  description: Nombre de usuario o identificador de acceso
+                  example: usuario.demo
+                password:
+                  type: string
+                  description: Contraseña del usuario
+                  example: "123456"
+      responses:
+        "200":
+          description: Inicio de sesión correcto
+          headers:
+            Set-Cookie:
+              description: Cookie de autenticación generada por el servidor
+              schema:
+                type: string
+          content:
+            application/json:
+              example:
+                success: true
+                user:
+                  usuario: usuario.demo
+                  nombre: Usuario Demo
+                  correo: usuario@empresa.com
+                  usuarioNuevo: 0
+        "401":
+          description: Usuario o contraseña incorrectos
+          content:
+            application/json:
+              example:
+                success: false
+                message: Usuario o contraseña incorrectos.
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              example:
+                success: false
+                message: Error interno del servidor
+  /auth/session:
+    get:
+      tags:
+        - Autenticación
+      summary: Validar sesión activa
+      description: |
+        Valida que el usuario tenga una sesión activa.
+
+        Este endpoint requiere que exista una cookie válida llamada `authToken`.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Sesión válida
+          content:
+            application/json:
+              example:
+                success: true
+                user:
+                  usuario: usuario.demo
+                  nombre: Usuario Demo
+                  correo: usuario@empresa.com
+                  usuarioNuevo: 0
+        "401":
+          description: Token no proporcionado
+          content:
+            application/json:
+              example:
+                success: false
+                message: Token no proporcionado.
+        "403":
+          description: Token inválido o sesión expirada
+          content:
+            application/json:
+              example:
+                success: false
+                message: Sesión expirada o inválida.
+  /menu:
+    get:
+      tags:
+        - Menú
+      summary: Obtener menú del usuario
+      description: |
+        Obtiene las opciones de menú disponibles para el usuario autenticado.
+        Requiere sesión activa.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Menú obtenido correctamente
+          content:
+            application/json:
+              example:
+                success: true
+                response:
+                  - - Id: 1
+                      Nombre: Configuracion
+                      NombreMenu: Configuración
+                      Icono: /assets/icons/settings.png
+                      Activo: 1
+                  - - Id: 10
+                      IdModulo: 1
+                      Nombre: Usuarios
+                      NombreMenu: Usuarios
+                      Ruta: true
+                      Activo: 1
+        "401":
+          description: Token no proporcionado
+          content:
+            application/json:
+              example:
+                success: false
+                message: Token no proporcionado.
+        "403":
+          description: Token inválido o sesión expirada
+          content:
+            application/json:
+              example:
+                success: false
+                message: Token inválido o expirado.
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: authToken
